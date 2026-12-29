@@ -1,5 +1,14 @@
 # Project Progress - SAM_OpenStudio (2026-Q4)
 
+## Q4 closeout: SAM_OpenStudio#38 (S08 clone fallback for master builds) - 2026-12-29
+
+- **PR/status:** [SAM_OpenStudio#38](https://github.com/SAM-BIM/SAM_OpenStudio/pull/38) merged into `sow/2026-Q4` at `971364ec181b95ee49c1faf2bb2c754aa90377c5` on 2026-12-29 (head `3c48ceca8292d4dc58d39119715aafd8b9cd191a`).
+- **Work:** the "Clone S08 evaluation core" step in `.github/workflows/build.yml` no longer fails when no branch name matches. A push to `master`/`main` takes SAM_Tas's default branch; other unmatched refs take its newest `sow/YYYY-Qn`, then the default branch.
+- **Decisions:** owner: a `master` build takes SAM_Tas from `master`.
+- **Validation:** `build` and `spdx` passed on the PR head; [post-merge build on `sow/2026-Q4`](https://github.com/SAM-BIM/SAM_OpenStudio/actions/runs/52572694297) passed. The `master` case was checked by running the step's script locally (`documentation/S08-Clone-Fallback-Master-Build-PR.md`). No Codex review was posted.
+- **Remaining gaps:** not verified on a real push to `master`. `master` still has the old step and its build stays failing until a later release PR promotes this fix.
+- **Follow-up:** promote the fix to `master` (owner decision). The fix also has to be carried into `sow/2027-Q1`.
+
 ## Q4 release merged into master (SAM_OpenStudio#37) - 2026-12-29
 
 - **PR/status:** [SAM_OpenStudio#37](https://github.com/SAM-BIM/SAM_OpenStudio/pull/37) merged into `master` at `aeee77bef00555933330393464174eaa0140c6aa` on 2026-12-29.
