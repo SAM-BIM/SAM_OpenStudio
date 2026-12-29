@@ -180,7 +180,7 @@ jobs:
           # The S09 read-back (benchmark/SAM.Analytical.OpenStudio.InputReadBack) reuses, from SAM_Tas, the COM-free S08
           # evaluation core (project reference) and the SAM-intent builder ReadBackExpected.cs (linked source). Only those
           # two folders are checked out; nothing TAS/COM is built. Same branch candidates as the other dependencies; a ref
-          # that matches none (e.g. a push to master) takes SAM_Tas's newest sow/YYYY-Qn, then its default branch.
+          # that matches none takes SAM_Tas's newest sow/YYYY-Qn (not on a push to master/main), then its default branch.
           if (-not (Test-Path $r)) {
             $headRef = '${{ github.head_ref }}'
             $baseRef = '${{ github.base_ref }}'
@@ -195,12 +195,16 @@ jobs:
                 if ($candidates -notcontains $quarterRef) { $candidates += $quarterRef }
               }
             }
-            # Same fallback as SAM_Revit's dependency clones.
-            $newestSow = git ls-remote --heads "https://github.com/$org/$r.git" 'sow/*' 2>$null |
-              ForEach-Object { ($_ -split '\s+')[1] -replace '^refs/heads/', '' } |
-              Where-Object { $_ -match '^sow/\d{4}-Q\d$' } |
-              Sort-Object -Descending | Select-Object -First 1
-            if ($newestSow -and $candidates -notcontains $newestSow) { $candidates += $newestSow }
+            # A master/main build takes SAM_Tas's default branch, like the other dependencies, never newer quarterly code
+            # (same guard as SAM_SolarCalculator's build.yml).
+            $isDefaultBranchBuild = (-not $headRef) -and ($refName -eq 'master' -or $refName -eq 'main')
+            if (-not $isDefaultBranchBuild) {
+              $newestSow = git ls-remote --heads "https://github.com/$org/$r.git" 'sow/*' 2>$null |
+                ForEach-Object { ($_ -split '\s+')[1] -replace '^refs/heads/', '' } |
+                Where-Object { $_ -match '^sow/\d{4}-Q\d$' } |
+                Sort-Object -Descending | Select-Object -First 1
+              if ($newestSow -and $candidates -notcontains $newestSow) { $candidates += $newestSow }
+            }
             $cloned = $false
             foreach ($cand in $candidates) {
               $has = (git ls-remote --heads "https://github.com/$org/$r.git" $cand 2>$null | Out-String).Trim()
