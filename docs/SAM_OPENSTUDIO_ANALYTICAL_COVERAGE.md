@@ -2,6 +2,12 @@
 
 Status: reviewed 2026-07-19 (programme *SAM → OpenStudio Analytical Completeness v1*, milestone C0).
 
+Q4 dependency audit, 2026-10-11: added the 16 current SAM enum members after tracing their
+authoritative types and the translation pipeline. Seven unapplied design/scenario inputs now
+produce `SAM-OS-SET-002` warnings with source identity. The remaining nine are semantic,
+commissioning or run-audit metadata; materialised geometry/conditions remain authoritative.
+This classification does not implement Part F/Part O preparation, compliance or detailed HVAC.
+
 This document is the complete audit of the `SAM.Analytical.AnalyticalModel` data surface
 against the native OpenStudio translation in this repository. It is **generated from and kept
 in lockstep with** the machine-readable manifest
@@ -96,12 +102,12 @@ diagnostic code and/or note recorded in the manifest.
 | `InternalConditionParameter.SupplyAirFlow` | m3/s | OS:DesignSpecification:OutdoorAir Outdoor Air Flow Rate (method Sum) | Native | C2 | SpaceParameter.OutsideSupplyAirFlow takes precedence when present (space override). |
 | `InternalConditionParameter.ExhaustAirFlow` | m3/s | - | Deferred | C2 | SAM-OS-HVAC-001 info |
 | `InternalConditionParameter.VentilationProfileName` | - | OS:DesignSpecification:OutdoorAir Outdoor Air Schedule | Native | C2 | SAM-OS-SCH-001 error when named but unresolved |
-| `InternalConditionParameter.LightingRadiantProportion` | 0-1 | OS:Lights:Definition Fraction Radiant | Native | MVP | Documented default 0.32 when absent. |
+| `InternalConditionParameter.LightingRadiantProportion` | 0-1 | OS:Lights:Definition Fraction Radiant + Fraction Visible (Return Air Fraction 0) | Derived | MVP | SAM S07 §5.1 T-LIGHT-SPLIT: p is the total radiant share; Fraction Visible = p·s, Fraction Radiant = p·(1 − s), convective 1 − p, s = 0.2415 / 0.576. Authored p, including 0, is preserved. Absent or NaN p → common default p₀ = 0.576 (suspended LED office reference category; suitability outside it is owner decision OD-L1). SAM-OS-IC-002 info (Summary) states the values, s, the category and its limits. |
 | `InternalConditionParameter.OccupancyRadiantProportion` | 0-1 | OS:People:Definition Fraction Radiant | Native | MVP | Documented default 0.3 when absent. |
 | `InternalConditionParameter.EquipmentRadiantProportion` | 0-1 | OS:ElectricEquipment:Definition Fraction Radiant | Native | MVP | Documented default 0 when absent. |
-| `InternalConditionParameter.LightingViewCoefficient` | 0-1 | OS:Lights:Definition Fraction Visible | Approximated | MVP | TAS view coefficient mapped to EnergyPlus visible fraction; documented default 0.25 when absent. |
-| `InternalConditionParameter.OccupancyViewCoefficient` | 0-1 | - | Unsupported | C2 | SAM-OS-IC-001 info; OS:People has no visible-fraction field |
-| `InternalConditionParameter.EquipmentViewCoefficient` | 0-1 | - | Unsupported | C2 | SAM-OS-IC-001 info; OS:ElectricEquipment has no visible-fraction field |
+| `InternalConditionParameter.LightingViewCoefficient` | 0-1 | - | Unsupported | C2 | SAM-OS-IC-001 info; a TAS comfort (mean radiant and resultant temperature) coefficient, not an energy fraction; OS:Lights has no input for it (SAM S07 §5.1). It no longer sets Fraction Visible. |
+| `InternalConditionParameter.OccupancyViewCoefficient` | 0-1 | - | Unsupported | C2 | SAM-OS-IC-001 info; a TAS comfort coefficient, not an energy fraction; OS:People has no input for it |
+| `InternalConditionParameter.EquipmentViewCoefficient` | 0-1 | - | Unsupported | C2 | SAM-OS-IC-001 info; a TAS comfort coefficient, not an energy fraction; OS:ElectricEquipment has no input for it |
 | `InternalConditionParameter.LightingControlFunction` | - | - | Unsupported | C2 | SAM-OS-IC-001 info; TAS control function string has no deterministic daylighting-control mapping |
 | `InternalConditionParameter.VentilationFunction` | - | - | Unsupported | C2 | SAM-OS-IC-001 info; TAS function expression |
 | `InternalConditionParameter.VentilationFunctionFactor` | - | - | Unsupported | C2 | SAM-OS-IC-001 info |
@@ -133,6 +139,9 @@ diagnostic code and/or note recorded in the manifest.
 | `SpaceParameter.ExhaustAirFlow` | m3/s | - | Deferred | C0 | - |
 | `SpaceParameter.DaylightFactor` | - | - | NA | C0 | Result-style metric; no translation input. |
 | `SpaceParameter.PartFSpaceData` | - | - | NA | C0 | UK Part F compliance metadata. |
+| `SpaceParameter.SpaceSemantics` | - | - | NA | C0 | Shared Part F/Part O/TM59 semantic classification; this translator consumes the supplied InternalCondition, not compliance classification or name matching. |
+| `SpaceParameter.SpaceUseOverride` | - | - | NA | C0 | Authority for SAM semantic classification, not a load/profile override. InternalCondition remains the energy-model source; no SpaceUse-to-load assumptions are invented. |
+| `SpaceParameter.PartFLocalExtractMethod` | - | - | Unsupported | C0 | SAM-OS-SET-002 warning when present; Cooker/local extract design method needs an airflow/equipment model; Ideal Loads outdoor air is not a local extract fan. |
 
 ### Profile types (`SAM.Analytical.ProfileType`)
 
@@ -180,6 +189,7 @@ diagnostic code and/or note recorded in the manifest.
 | `ApertureParameter.OpeningProperties` | - | - | Unsupported | C3 | SAM-OS-CON-002 info; openable fraction/discharge coefficient need AirflowNetwork or ZoneVentilation (deferred HVAC domain) |
 | `ApertureParameter.Color` | - | - | NA | C0 | Display colour. |
 | `ApertureParameter.FeatureShade` | - | - | Unsupported | C3 | SAM-OS-CON-002 info; no slat/shade geometry in SAM to build WindowMaterial:Blind or WindowShadingControl |
+| `ApertureParameter.PartFDoorTransferData` | - | - | Unsupported | C0 | SAM-OS-SET-002 warning when present; Undercut/free-area/device and transfer-flow design inputs cannot be inferred as inter-zone mixing or AirflowNetwork from the door surface. |
 
 ### Aperture construction parameters (`SAM.Analytical.ApertureConstructionParameter`)
 
@@ -258,6 +268,7 @@ diagnostic code and/or note recorded in the manifest.
 | `PanelParameter.PilkingtonShadingLongWavelengthCoefficient` | - | - | NA | C0 | - |
 | `PanelParameter.Adiabatic` | - | Adiabatic outside boundary condition | Native | C1 | C1 verifies the flag is honoured by OutsideBoundaryCondition. |
 | `PanelParameter.FeatureShade` | - | - | Unsupported | C3 | SAM-OS-CON-002 info |
+| `PanelParameter.IsolationCut` | - | - | NA | C0 | Audit marker explaining an already-materialised adiabatic cut. Panel topology and Adiabatic boundary condition are translated independently; this marker does not perform isolation. |
 
 ### Panel structure
 
@@ -327,9 +338,9 @@ diagnostic code and/or note recorded in the manifest.
 | `OpaqueMaterialParameter.ExternalLightReflectance` | 0-1 | OS:Material Visible Absorptance = 1 - reflectance | Native | MVP | - |
 | `OpaqueMaterialParameter.ExternalSolarReflectance` | 0-1 | OS:Material Solar Absorptance = 1 - reflectance | Native | MVP | - |
 | `OpaqueMaterialParameter.IgnoreThermalTransmittanceCalculations` | - | - | NA | C0 | TAS calculation flag. |
-| `OpaqueMaterialParameter.InternalEmissivity` | 0-1 | same single-sided OS:Material fields as External* | Approximated | C3 | SAM-OS-MAT-002 info when Internal differs from External; EnergyPlus opaque materials are single-sided |
-| `OpaqueMaterialParameter.InternalLightReflectance` | 0-1 | single-sided OS:Material | Approximated | C3 | - |
-| `OpaqueMaterialParameter.InternalSolarReflectance` | 0-1 | single-sided OS:Material | Approximated | C3 | - |
+| `OpaqueMaterialParameter.InternalEmissivity` | 0-1 | OS:Material Thermal Absorptance of the zone-face (_Internal) variant of SAM's first layer | Derived | C3 | SAM's first (innermost) opaque layer is the zone face of the first space and of every single-sided surface; when its Internal* optics differ from External*, an internal-face variant carries them in both construction directions. SAM-OS-MAT-003 error for a single-layer outdoor or interzone construction whose faces differ; SAM-OS-MAT-004 info (Summary) when an unstated Internal* takes the External* value on a zone face; SAM-OS-MAT-002 info for an opaque door pane (external values govern both faces) |
+| `OpaqueMaterialParameter.InternalLightReflectance` | 0-1 | OS:Material Visible Absorptance = 1 - reflectance of the zone-face (_Internal) variant | Derived | C3 | as InternalEmissivity; unstated (absent or NaN) Internal* takes the External* value on a zone face: SAM-OS-MAT-004 info at Summary |
+| `OpaqueMaterialParameter.InternalSolarReflectance` | 0-1 | OS:Material Solar Absorptance = 1 - reflectance of the zone-face (_Internal) variant | Derived | C3 | as InternalEmissivity; unstated (absent or NaN) Internal* takes the External* value on a zone face: SAM-OS-MAT-004 info at Summary |
 
 ### Transparent material parameters (`SAM.Analytical.TransparentMaterialParameter`)
 
@@ -364,6 +375,15 @@ diagnostic code and/or note recorded in the manifest.
 | `AnalyticalModelParameter.CoolingDesignDays` | - | OS:SizingPeriod:DesignDay (parametric fit) | Approximated | C4 | - |
 | `AnalyticalModelParameter.CaseDataCollection` | - | - | NA | C0 | Scenario/case metadata. |
 | `AnalyticalModelParameter.SolarModel` | - | - | NA | C0 | TAS solar model object; EnergyPlus solar behaviour is governed by the SolarDistribution conversion option. |
+| `AnalyticalModelParameter.OverheatingScenarios` | - | - | Unsupported | C0 | SAM-OS-SET-002 warning when present; Part O scenario orchestration/operating assumptions are not executed by a single Ideal Loads conversion; prepare intended conditions and schedules before export. |
+| `AnalyticalModelParameter.SimulationResultProvenance` | - | - | NA | C0 | Existing simulation-result identity/fingerprint; not a new OpenStudio run input or claim of equivalent provenance. |
+| `AnalyticalModelParameter.PartOIsolationContext` | - | - | NA | C0 | Audit of materialised isolation; translated topology/boundary conditions carry its physical effect. Export does not execute Part O isolation. |
+| `AnalyticalModelParameter.PartOEquipmentSelection` | - | - | Deferred | C0 | SAM-OS-SET-002 warning when present; Project catalogue/procurement restrictions need Part O equipment preparation and detailed HVAC; no unit is selected by Ideal Loads. |
+| `AnalyticalModelParameter.PartOProjectTestVentilationUnit` | - | - | Deferred | C0 | SAM-OS-SET-002 warning when present; Project-only what-if unit capacity is not translated into fan/equipment performance or silently substituted for outdoor-air design rates. |
+| `AnalyticalModelParameter.PartODwellingStrategies` | - | - | Unsupported | C0 | SAM-OS-SET-002 warning when present; Persisted mixed-dwelling strategy intent requires SAM materialisation; the translator neither materialises it nor executes compliance iterations. |
+| `AnalyticalModelParameter.PartOMaterialisationRecord` | - | - | NA | C0 | Run-artifact audit of a completed materialisation; the supplied geometry/conditions are translated, not reconstructed from the record. |
+| `AnalyticalModelParameter.PartOManualEquipmentSelection` | - | - | Deferred | C0 | SAM-OS-SET-002 warning when present; Engineer-selected dwelling products require Part O preparation/detailed HVAC; Ideal Loads does not apply product performance. |
+| `AnalyticalModelParameter.PartOBaselineReference` | - | - | NA | C0 | Identity of design/source results on a Part O result model; not an OpenStudio run input or a baseline resolution request. |
 
 ### Zone parameters (`SAM.Analytical.ZoneParameter`)
 
@@ -371,6 +391,8 @@ diagnostic code and/or note recorded in the manifest.
 |---|---|---|---|---|---|
 | `ZoneParameter.Color` | - | - | NA | C0 | - |
 | `ZoneParameter.ZoneCategory` | - | - | Deferred | C0 | SAM zone grouping is an HVAC-zoning concept; Ideal Loads keeps one thermal zone per space. C5 aggregates results per SAM zone. |
+| `ZoneParameter.IsDwelling` | - | - | NA | C0 | Compliance scope of a SAM zone group. Existing one-thermal-zone-per-space translation and result-group aggregation are unchanged; no dwelling-dependent loads are invented. |
+| `ZoneParameter.PartFCommissioningData` | - | - | NA | C0 | Measured commissioning evidence kept distinct from design flow rates in SAM; it must not overwrite exported design rates. |
 
 ### Location (`SAM.Core.Location`)
 
@@ -489,9 +511,9 @@ that behavioural semantics — not just parameter slots — are classified.
 
 ## Counts at C0 (before implementation)
 
-Generated from the manifest: 277 entries — Native 135, Derived 28, Approximated 21,
-Unsupported 20, Deferred 17, NA 56. Milestones: MVP 90, C1 3, C2 37, C3 23, C4 26, C5 36,
-classification-only (C0) 62.
+Generated from the manifest: 293 entries — Native 135, Derived 31, Approximated 18,
+Unsupported 24, Deferred 20, NA 65. Milestones: MVP 90, C1 3, C2 37, C3 23, C4 26, C5 36,
+classification-only (C0) 78.
 
 Stage L review correction (P2-01): the C0 audit transcribed two commented-out members of
 `SAM.Analytical.MaterialParameter` (`TypeName`, `Description`); those stale rows were removed
