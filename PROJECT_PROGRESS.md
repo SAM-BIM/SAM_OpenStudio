@@ -4,6 +4,14 @@ Last updated: 2026-12-29. Active quarter: `sow/2027-Q1`. Frozen quarter: `sow/20
 
 This file starts the 2027-Q1 record. It does not repeat Q4 history: read the frozen Q4 record with `git show c0df441efb6f72d0826183be0fe801cfe5624345:PROJECT_PROGRESS.md`.
 
+## Closeout: SAM_OpenStudio#39 (2027-Q1 bootstrap) - 2026-12-29
+
+- **PR/status:** [SAM_OpenStudio#39](https://github.com/SAM-BIM/SAM_OpenStudio/pull/39) merged into `sow/2027-Q1` at `a386fab9efd2d9a98ee2944f655c2c4715aba5df` on 2026-12-29, on the owner's instruction.
+- **Work:** agent files restored from Q4 with 2027-Q1 references (stale Q4 wording corrected before merge), progress record started, 6 deferred internal files removed (lists in the PR). Carries the build fix of #38.
+- **Validation:** PR checks passed; post-merge runs: [Build (Windows) success](https://github.com/SAM-BIM/SAM_OpenStudio/actions/runs/52580942930).
+- **Remaining gaps:** no review was posted. Removed files remain on `sow/2026-Q4`.
+- **Follow-up:** keep `sow/2027-Q1` open until the end of March 2027, then release to `master` through `release/2027-Q1` without the internal agent files.
+
 ## Closeout: SAM_OpenStudio#40 (master build fix) - 2026-12-29
 
 - **PR/status:** [SAM_OpenStudio#40](https://github.com/SAM-BIM/SAM_OpenStudio/pull/40) merged into `master` at `80ae5292bbe9dae41f1ae45b9e61068eaa412846` on 2026-12-29 (head `ff71fbd3c8aec60fbcc00776d7e5b0a3861bf2a8`), on the owner's instruction.
