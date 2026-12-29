@@ -1,5 +1,14 @@
 # Project Progress - SAM_OpenStudio (2026-Q4)
 
+## Q4 release merged into master (SAM_OpenStudio#37) - 2026-12-29
+
+- **PR/status:** [SAM_OpenStudio#37](https://github.com/SAM-BIM/SAM_OpenStudio/pull/37) merged into `master` at `aeee77bef00555933330393464174eaa0140c6aa` on 2026-12-29.
+- **Work:** promoted `release/2026-Q4` (`4cb605beb144c0dee787f6e440129998119c730f`) into `master` with a merge commit. The merge tree equals the release tree.
+- **Decisions:** the release branch is `sow/2026-Q4` without the internal agent and continuity files; other internal-looking documentation is retained, and non-essential documentation housekeeping is deferred to Q1 (owner, 2026-12-29).
+- **Validation:** push-to-`master` runs on the merge commit: [Build (Windows) failure](https://github.com/SAM-BIM/SAM_OpenStudio/actions/runs/52547002679).
+- **Remaining gaps:** **the build on `master` fails** in the step "Clone S08 evaluation core (SAM_Tas, sparse)" of `.github/workflows/build.yml`, before compilation. The step tries the PR head ref and Q4 base/ref names only, so a push to `master` finds no SAM_Tas branch. The same tree passed on the release PR head. Not done, as instructed: installer, tags, publication, deployment, quarter freeze, Q1 bootstrap. `sow/2026-Q4` and `release/2026-Q4` are kept.
+- **Follow-up:** open: give that step a fallback (default branch or newest `sow/*-Q4`), through a feature PR.
+
 ## S11 OpenStudio results round-trip validation closeout - 2026-11-23
 
 > Phase B remains subject to S10's declared validation limitation (`SAM|FixB|Heating|designDayPeak.hourOfDay` BLOCKED);
